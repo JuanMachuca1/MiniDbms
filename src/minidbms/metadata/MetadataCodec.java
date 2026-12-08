@@ -19,8 +19,6 @@ public final class MetadataCodec {
     private MetadataCodec() {
     }
 
-    // ---------- EMPACAR ----------
-
     public static byte[] aBytes(Metadata m) throws IOException {
         ByteArrayOutputStream memoria = new ByteArrayOutputStream();
         DataOutputStream s = new DataOutputStream(memoria);
@@ -64,7 +62,6 @@ public final class MetadataCodec {
         s.writeShort(b.length);
         s.write(b);
     }
-     // ---------- DESEMPACAR ----------
 
     public static Metadata desdeBytes(byte[] datos, int siguienteId) throws ErrorBD {
         try {

@@ -37,7 +37,7 @@ public class FrmPrincipal extends javax.swing.JFrame {
     }
 
     private ArchivoBD archivo;
-    private File carpeta = new File("datos");
+        private File carpeta = new File("datos");
     private final ModeloTablaCampos modelo = new ModeloTablaCampos();
         public FrmPrincipal() {
         initComponents();
