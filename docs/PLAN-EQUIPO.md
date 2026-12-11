@@ -1,7 +1,7 @@
 # Plan de equipo — Mini DBMS (desde cero)
 
 **Entrega y revisión final: jueves 17 de diciembre de 2026.**
-Trabajo: del martes 8 al miércoles 16 (9 días). El lunes 7 es de preparación.
+Trabajo: del miércoles 9 al miércoles 16. Calendario reajustado el miércoles 9 (ver sección 4).
 
 | | Persona |
 |---|---|
@@ -16,13 +16,13 @@ El código anterior de la Parte 1 se borra de `main` (sigue existiendo en los co
 
 **Qué se conserva:** las *decisiones de diseño* ya probadas (archivo binario con encabezado de 128 bytes, metadata en una zona de 16 KB dentro del mismo archivo, big-endian, CRC). Se vuelven a estudiar y a escribir, pero no se vuelven a discutir: así se gana tiempo.
 
-**El costo, dicho claro:** rehacer la Parte 1 le toma a A unos 3 días (martes 8 a jueves 10). Por eso B **empieza el árbol B el martes 8 sin esperar**, porque el árbol no depende de la Parte 1.
+**El costo, dicho claro:** rehacer la Parte 1 le toma a A del miércoles 9 al viernes 11. Por eso B **empieza el árbol B sin esperar**, porque el árbol no depende de la Parte 1.
 
 ---
 
 ## 2. Cómo se reparte
 
-Los dos módulos grandes del enunciado casi no se tocan. Cada uno avanza solo y se unen el **domingo 13**.
+Los dos módulos grandes del enunciado casi no se tocan. Cada uno avanza solo y se unen el **lunes 14**.
 
 ```
           A (Juan)                              B (Compañero)
@@ -31,7 +31,7 @@ Los dos módulos grandes del enunciado casi no se tocan. Cada uno avanza solo y 
    │ REGISTROS en el .mdat │            │ y archivo .midx       │
    │ y AVAIL LIST          │            │ CRUCE y EXPORTACIÓN   │
    └──────────┬────────────┘            └──────────┬────────────┘
-              │      domingo 13: INTEGRACIÓN        │
+              │       lunes 14: INTEGRACIÓN         │
               └─────────► cada registro ◄───────────┘
                           actualiza sus índices
 ```
@@ -65,13 +65,13 @@ Los dos módulos grandes del enunciado casi no se tocan. Cada uno avanza solo y 
 | **A** | `almacenamiento`, `metadata`, `availlist`, `carga`, `nucleo`, `ui/FrmPrincipal` y las ventanas de campos y registros |
 | **B** | `indices`, `consultas`, `exportacion`, `comun/Metricas`, `ui/FrmArbol`, `ui/FrmComparacion`, `ui/FrmCruce` |
 
-> ⚠️ Los archivos `.form` de NetBeans casi no se pueden mezclar si dos personas los editan. `FrmPrincipal` es solo de A; las ventanas de B se abren desde un menú que A agrega el domingo 13.
+> ⚠️ Los archivos `.form` de NetBeans casi no se pueden mezclar si dos personas los editan. `FrmPrincipal` es solo de A; las ventanas de B se abren desde un menú que A agrega el lunes 14.
 
 ---
 
 ## 3. El contrato: lo que cada uno le promete al otro
 
-**B le entrega a A, `indices/ArbolB`.** El árbol no sabe de tipos de dato: recibe un *comparador* que sabe ordenar los valores. Así B puede empezar el martes probando con números, sin esperar la Parte 1.
+**B le entrega a A, `indices/ArbolB`.** El árbol no sabe de tipos de dato: recibe un *comparador* que sabe ordenar los valores. Así B puede empezar ya, probando con números, sin esperar la Parte 1.
 ```java
 new ArbolB(int orden, Comparator<Object> comparador, boolean unico)
 void insertar(Object valor, long offset) throws ErrorBD   // único: rechaza repetidos
@@ -92,8 +92,8 @@ void recorrer(Metricas m, BiConsumer<Long, Object[]> porCadaRegistro)
 ```
 
 **Compartido:**
-- `comun/Metricas` (lo escribe B el martes): registros leídos, nodos visitados, resultados, milisegundos.
-- El comparador por tipo de dato se escribe el sábado 12, cuando `TipoDato` ya existe en `main`. Lo usan el árbol B y la búsqueda secuencial, **para que las dos den el mismo resultado**.
+- `comun/Metricas` (lo escribe B al empezar): registros leídos, nodos visitados, resultados, milisegundos.
+- El comparador por tipo de dato se escribe el domingo 13, cuando `TipoDato` ya existe en `main`. Lo usan el árbol B y la búsqueda secuencial, **para que las dos den el mismo resultado**.
 
 Un registro en memoria es un **`Object[]`** con un valor por campo, en el orden de la metadata. `null` = vacío.
 
@@ -103,22 +103,27 @@ Un registro en memoria es un **`Object[]`** con un valor por campo, en el orden 
 
 | Día | A — Juan | B — Compañero |
 |---|---|---|
-| **Lun 7** (hoy) | Respaldo y limpieza del repositorio. Invitar a B a GitHub. Preguntas al docente | Instalar JDK 21 y NetBeans. Clonar el proyecto. Conseguir las presentaciones de árbol B |
-| **Mar 8** | **Clase 0:** el proyecto y Git. **Clase 1:** archivos binarios. **Clase 2:** tipos de dato y valores | `Metricas`. `NodoB`, búsqueda exacta, imprimir por niveles (probando con números) |
-| **Mié 9** | **Clase 3:** campos, metadata y validaciones. **Clase 4:** encabezado y metadata en bytes | Inserción con división y crecimiento por la raíz |
-| **Jue 10** | **Clase 5:** crear, abrir y guardar. **Clase 6:** la interfaz en el editor visual. ✅ **Parte 1 lista** | Búsqueda por rango. Índices no únicos (valor + offset) |
-| **Vie 11** | **Clase 7:** formato del registro. Insertar, leer, recorrer, listar paginado, borrar | Eliminación: hoja, nodo interno, redistribución |
-| **Sáb 12** | **Clase 8:** avail list. First, best y worst-fit, división y fusión con boundary tags | Eliminación: fusión y decrecimiento de la raíz. `.midx`. Orden configurable. Comparador por tipo |
-| **Dom 13** | **INTEGRACIÓN, juntos.** Luego: modificar con movimiento | **INTEGRACIÓN, juntos.** Luego: integridad referencial |
-| **Lun 14** | Ventana de registros (introducir, listar, buscar, borrar). Carga CSV | Cruce 1:1 y 1:N. Pantalla de comparación con y sin índice |
-| **Mar 15** | Compactación. Cambios de campos con registros. Vistas de avail list y mapa | Vista del árbol B. Exportación JSON y XML + XSD. Verificar integridad |
-| **Mié 16** | **Juntos:** prueba con 10,000 registros. Documentación. **Ensayo** completo con cambios en vivo | **Juntos:** ídem |
+> **Reajuste del miércoles 9:** el lunes 7 se hizo la limpieza del repositorio; el martes 8 no hubo avance. Se recuperan los dos días comprimiendo la Parte 1 y moviendo la integración al **lunes 14**. No queda ningún día de sobra.
+
+| Día | A — Juan | B — Compañero |
+|---|---|---|
+| ~~Lun 7~~ | ✅ Limpieza del repositorio | Instalar JDK 21 y NetBeans. Clonar. Conseguir las presentaciones de árbol B |
+| ~~Mar 8~~ | — | — |
+| **Mié 9** (noche) | **Clase 0:** el proyecto y Git. **Clase 1:** archivos binarios | `Metricas`. `NodoB`, búsqueda exacta, imprimir por niveles (probando con números) |
+| **Jue 10** | **Clase 2:** tipos de dato y valores. **Clase 3:** campos, metadata y validaciones. **Clase 4:** encabezado y metadata en bytes | Inserción con división y crecimiento por la raíz |
+| **Vie 11** | **Clase 5:** crear, abrir y guardar. **Clase 6:** la interfaz en el editor visual. ✅ **Parte 1 lista** | Búsqueda por rango. Índices no únicos (valor + offset) |
+| **Sáb 12** | **Clase 7:** formato del registro. Insertar, leer, recorrer, listar paginado, borrar | Eliminación: hoja, nodo interno, redistribución |
+| **Dom 13** | **Clase 8:** avail list. First, best y worst-fit, división y fusión con boundary tags | Eliminación: fusión y decrecimiento de la raíz. `.midx`. Orden configurable. Comparador por tipo |
+| **Lun 14** | **INTEGRACIÓN, juntos.** Luego: modificar con movimiento | **INTEGRACIÓN, juntos.** Luego: integridad referencial |
+| **Mar 15** | Ventana de registros (introducir, listar, buscar, borrar). Carga CSV | Cruce 1:1 y 1:N. Pantalla de comparación con y sin índice |
+| **Mié 16** | Mañana: compactación, vistas de avail list y mapa, cambios de campos con registros. **Tarde, juntos:** prueba con 10,000 registros, documentación y **ensayo** | Mañana: vista del árbol B, exportación JSON y XML + XSD, verificar integridad. **Tarde, juntos:** ídem |
 | **Jue 17** | **Entrega y revisión** | **Entrega y revisión** |
 
 ### Si el tiempo no alcanza, se recorta en este orden
 1. La prueba con 100,000 registros (es punto extra).
 2. Detalles visuales de las vistas.
 3. Carga en JSON (basta CSV, según lo que diga el docente).
+4. De los cambios de campos con registros, dejar primero agregar y renombrar; después cambiar tipo, reducir longitud y borrar.
 
 **Nunca se recorta:** árbol B completo, avail list con fusión, modificar con movimiento, integración con índices, cruce e integridad referencial.
 
