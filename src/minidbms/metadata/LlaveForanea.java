@@ -4,10 +4,5 @@
  */
 package minidbms.metadata;
 
-/**
- *
- * @author juand
- */
-public class LlaveForanea {
-    
+public record LlaveForanea(int idCampo, String archivoReferido) {
 }

@@ -4,10 +4,11 @@
  */
 package minidbms.metadata;
 
-/**
- *
- * @author juand
- */
-public class DefIndice {
-    
+public record DefIndice(
+        int idCampo,
+        int orden,
+        boolean unico,
+        boolean dePrimaria,
+        boolean construido,
+        String archivo) {
 }

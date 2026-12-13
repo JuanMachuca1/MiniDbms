@@ -4,10 +4,17 @@
  */
 package minidbms.metadata;
 
-/**
- *
- * @author juand
- */
-public class Campo {
-    
+public record Campo(
+        int id,
+        String nombre,
+        TipoDato tipo,
+        int longMax,
+        boolean obligatorio,
+        boolean llavePrimaria,
+        Object valorPorDefecto) {
+
+    public Campo conId(int nuevoId) {
+        return new Campo(nuevoId, nombre, tipo, longMax,
+                obligatorio, llavePrimaria, valorPorDefecto);
+    }
 }
