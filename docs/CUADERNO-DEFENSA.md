@@ -115,3 +115,59 @@ El encabezado guarda `tamMeta` (cuántos bytes mide) y `crcMeta` (su huella).
 
 **¿Por qué `long` en las posiciones?**
 Un `int` solo llega a unos 2 GB y se volvería negativo. Para números pequeños, como `tamMeta`, basta `int`.
+
+---
+
+## Clase 5 — Crear, abrir y guardar
+
+**¿Qué hace `ArchivoBD`?**
+Representa un archivo abierto y une el disco (`ArchivoBinario`), el encabezado y la metadata. La ventana solo habla con ella.
+
+**¿Qué pasa si `crear` falla a la mitad?**
+Cierra y borra el archivo a medias, y vuelve a lanzar el error. Nunca queda un archivo incompleto.
+
+**¿Por qué `crear` escribe 16512 ceros?**
+Para que el archivo ya mida el encabezado más la zona de metadata y nunca sea más corto de lo que dice ser.
+
+**¿Qué revisa `abrir`, en orden?**
+1) Que mida al menos 128 bytes. 2-4) Magia, versión y CRC del encabezado (`Encabezado.desdeBytes`). 5) Que no esté truncado (largo ≥ `finDatos`). 6) El CRC de la metadata. 7) Las reglas (`validarTodo`). Si algo falla, cierra el archivo.
+
+**¿Por qué se lee primero el encabezado?**
+Porque dice cuántos bytes mide la metadata (`tamMeta`) y cuál es su huella (`crcMeta`).
+
+**¿Qué pasa al guardar, en orden?**
+Validar todo (exactamente una llave primaria) → metadata a bytes → ¿cabe en 16 KB? → tamaño y CRC al encabezado → escribir la metadata en el byte 128 → escribir el encabezado en el byte 0 → guardar las copias.
+
+**¿Por qué el encabezado se escribe después de la metadata?**
+Porque describe a la metadata (lleva su tamaño y su CRC): primero lo descrito, al final la descripción.
+
+**¿Cómo sabe el programa que hay cambios sin guardar?**
+`hayCambios` convierte la metadata y el encabezado actuales a bytes y los compara con las copias de lo que hay en disco.
+
+**¿Cómo se valida una llave foránea?**
+Se abre el archivo referido (en la misma carpeta), se lee su llave primaria y se exige el mismo tipo.
+
+---
+
+## Clase 6 — La interfaz
+
+**¿La ventana valida algo?**
+No. Pide datos y llama a `ArchivoBD` o `Metadata`, que validan. La ventana solo muestra el resultado o el error.
+
+**¿Por qué ningún error tumba la aplicación?**
+Todas las opciones del menú pasan por `ejecutar`, que atrapa `ErrorBD` (aviso), `IOException` (disco) y cualquier otra `Exception`, muestra un mensaje y refresca la pantalla.
+
+**¿Qué hace `soltarArchivo`?**
+Antes de abrir, crear, cerrar o salir: si hay cambios pregunta si guardar. Sí → guarda (si falla, el archivo sigue abierto). No → cierra sin guardar. Cancelar → no hace nada.
+
+**¿Por qué el filtro `.mdat` del diálogo de abrir no es una seguridad?**
+Porque el usuario puede elegir "Todos los archivos" y cualquiera puede renombrar un archivo. La seguridad real es la magia.
+
+**¿Qué es un modelo de tabla?**
+El `JTable` no guarda datos: le pregunta al modelo cuántas filas hay y qué va en cada celda. `ModeloTablaCampos` lee de la metadata.
+
+**¿Qué es un diálogo modal?**
+Bloquea la ventana principal mientras está abierto, y `setVisible(true)` espera a que se cierre.
+
+**Si el docente pide un tipo de dato nuevo, ¿hay que cambiar la ventana?**
+No: el combo de tipos se llena desde el `enum TipoDato`.

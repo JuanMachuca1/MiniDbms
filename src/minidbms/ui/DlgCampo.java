@@ -170,7 +170,7 @@ public class DlgCampo extends javax.swing.JDialog {
             }
         });
 
-        jLabel6.setText("Obligario");
+        jLabel6.setText("Obligatorio");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
