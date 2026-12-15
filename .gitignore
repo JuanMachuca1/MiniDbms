@@ -5,3 +5,4 @@
 /datos/
 *.class
 *.tmp
+.DS_Store

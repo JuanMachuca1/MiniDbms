@@ -171,3 +171,37 @@ Bloquea la ventana principal mientras está abierto, y `setVisible(true)` espera
 
 **Si el docente pide un tipo de dato nuevo, ¿hay que cambiar la ventana?**
 No: el combo de tipos se llena desde el `enum TipoDato`.
+
+---
+
+## Clase 7 — Registros de longitud variable
+
+**¿Por qué registros de longitud variable y no fijos?**
+El enunciado pide que cada registro ocupe solo lo que necesita. Con registros fijos se desperdicia espacio (fragmentación interna) y se cortan los textos largos.
+
+**¿Qué se pierde con registros variables?**
+El acceso directo por RRN: la posición ya no se calcula (`encabezado + RRN × tamaño`), hay que guardarla. Por eso los índices guardan el offset de cada registro.
+
+**¿Cómo es un registro en el archivo?**
+`tamTotal (4) · estado (1: 'A' activo, '*' borrado) · tamDatos (4) · datos · relleno · tamTotal (4)`. Mide como mínimo 25 bytes, para que al borrarlo quepan los datos de un hueco.
+
+**¿Qué son los datos de un registro?**
+Un mapa de nulos (un bit por campo) y después los valores de los campos que no están vacíos, en el orden de la metadata. Solo los textos llevan prefijo de longitud; los demás tipos tienen tamaño fijo.
+
+**¿Qué es el mapa de nulos y para qué sirve?**
+Un bit por campo, encendido si el campo está vacío. Así un vacío no se confunde con un 0 y no ocupa espacio.
+
+**¿Por qué se repite `tamTotal` al final del registro?**
+Es el boundary tag: desde cualquier registro se puede saber cuánto mide el anterior y llegar a él. Se usa para fusionar huecos vecinos.
+
+**¿Qué es el relleno?**
+Bytes que sobran dentro del espacio de un registro (por el mínimo de 25 o por reutilizar un hueco más grande). Es fragmentación interna; `tamDatos` dice cuánto es dato de verdad.
+
+**¿Cómo se borra un registro?**
+Se cambia su estado de 'A' a '*' y se actualizan los contadores del encabezado. Su espacio queda como hueco (la avail list lo enlaza en la Clase 8).
+
+**¿Cómo se recorren todos los registros sin cargarlos en memoria?**
+Desde `inicioDatos`, se lee la cabecera de cada registro, se procesa si está activo y se salta `tamTotal` bytes hasta llegar a `finDatos`. En memoria solo hay un registro a la vez.
+
+**¿Por qué el encabezado se guarda después de cada inserción o borrado?**
+Porque los registros se escriben al disco en el momento; si el encabezado no se actualizara (fin de datos, contadores), al reabrir no se sabría dónde terminan los datos.

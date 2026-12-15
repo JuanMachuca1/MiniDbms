@@ -17,6 +17,7 @@ import minidbms.metadata.Campo;
 import minidbms.metadata.Metadata;
 import minidbms.metadata.MetadataCodec;
 import minidbms.metadata.Validador;
+import minidbms.registros.AlmacenRegistros;
 
 public class ArchivoBD implements AutoCloseable {
 
@@ -28,6 +29,7 @@ public class ArchivoBD implements AutoCloseable {
     private final Metadata metadata;
     private byte[] encabezadoGuardado = new byte[0];
     private byte[] metadataGuardada = new byte[0];
+    private AlmacenRegistros registros;
 
     private ArchivoBD(File ruta, ArchivoBinario binario,
             Encabezado encabezado, Metadata metadata) {
@@ -125,6 +127,27 @@ public class ArchivoBD implements AutoCloseable {
     @Override
     public void close() throws IOException {
         binario.close();
+    }
+    
+        // ---------- REGISTROS ----------
+
+    public AlmacenRegistros registros() throws IOException, ErrorBD {
+        if (metadata.campos().isEmpty()) {
+            throw new ErrorBD("Defina los campos antes de trabajar con registros");
+        }
+        if (hayCambios()) {
+            throw new ErrorBD("Guarde la estructura antes de trabajar con registros");
+        }
+        if (registros == null) {
+            registros = new AlmacenRegistros(binario, encabezado, metadata, this::guardarEncabezado);
+        }
+        return registros;
+    }
+
+    private void guardarEncabezado() throws IOException {
+        byte[] enc = encabezado.aBytes();
+        binario.escribir(0, enc);
+        encabezadoGuardado = enc;
     }
     
         // ---------- LLAVES FORANEAS ----------
