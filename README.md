@@ -33,4 +33,3 @@ Para el caso de prueba se definen, en este orden, Aeropuertos, Vuelos, Pasajeros
 
 ## Documentación
 - `docs/DOCUMENTACION.md`: formato del archivo, del registro, del hueco y del nodo del árbol byte por byte, algoritmos y resultados.
-- `docs/CUADERNO-DEFENSA.md`: preguntas y respuestas para la defensa.
