@@ -1,24 +1,14 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JDialog.java to edit this template
+ */
 package minidbms.ui;
 
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
 import javax.swing.JFileChooser;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import minidbms.carga.CargaCSV;
 import minidbms.comun.ErrorBD;
@@ -27,95 +17,51 @@ import minidbms.metadata.Campo;
 import minidbms.metadata.Metadata;
 import minidbms.nucleo.GestorRegistros;
 
-// La ventana de registros: introducir, modificar, borrar, listar paginado, buscar (exacta o por rango,
-// con o sin índice), comparar con y sin índice, cargar CSV y exportar.
-// Nunca hay más de una página de registros en memoria.
-public class DlgRegistros extends JDialog {
+/**
+ *
+ * @author juand
+ */
+public class DlgRegistros extends javax.swing.JDialog {
 
+    
     private static final int POR_PAGINA = 50;
 
-    private final JFrame padre;
-    private final GestorRegistros datos;
-    private final Metadata meta;
-    private final ModeloTablaRegistros modelo = new ModeloTablaRegistros();
-    private final JTable tabla = new JTable(modelo);
-    private final JComboBox<String> cmbCampo = new JComboBox<>();
-    private final JTextField txtDesde = new JTextField(12);
-    private final JTextField txtHasta = new JTextField(12);
-    private final JCheckBox chkIndice = new JCheckBox("Usar índice", true);
-    private final JLabel lblMetricas = new JLabel(" ");
-    private final JLabel lblPagina = new JLabel(" ");
-
-    // Estado de la paginación: o se listan TODOS (por offsets de inicio de página),
-    // o se muestran los resultados de una búsqueda (por posición en la lista de offsets).
-    private List<Long> resultados = null;                 // null = modo "todos"
-    private final List<Long> iniciosDePagina = new ArrayList<>();
-    private int pagina = 0;
-    private long siguiente = -1;
-
-    public DlgRegistros(JFrame padre, GestorRegistros datos) {
-        super(padre, "Registros de " + datos.metadata().nombre(), true);
-        this.padre = padre;
-        this.datos = datos;
-        this.meta = datos.metadata();
-        for (Campo c : meta.campos()) {
-            cmbCampo.addItem(c.nombre() + (datos.indices().tieneIndice(c.id()) ? "  (índice)" : ""));
-        }
-
-        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        boton(acciones, "Introducir", this::introducir);
-        boton(acciones, "Modificar", this::modificar);
-        boton(acciones, "Borrar", this::borrar);
-        boton(acciones, "Borrar todos los resultados", this::borrarResultados);
-        boton(acciones, "Cargar CSV...", this::cargarCSV);
-        boton(acciones, "Exportar...", this::exportar);
-
-        JPanel busqueda = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        busqueda.add(new JLabel("Buscar en"));
-        busqueda.add(cmbCampo);
-        busqueda.add(new JLabel("desde"));
-        busqueda.add(txtDesde);
-        busqueda.add(new JLabel("hasta (vacío = exacta)"));
-        busqueda.add(txtHasta);
-        busqueda.add(chkIndice);
-        boton(busqueda, "Buscar", this::buscar);
-        boton(busqueda, "Comparar con y sin índice", this::comparar);
-        boton(busqueda, "Ver todos", this::verTodos);
-
-        JPanel arriba = new JPanel(new GridLayout(2, 1));
-        arriba.add(acciones);
-        arriba.add(busqueda);
-
-        JPanel abajo = new JPanel(new BorderLayout());
-        JPanel paginas = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        boton(paginas, "< Anterior", this::anterior);
-        boton(paginas, "Siguiente >", this::siguientePagina);
-        paginas.add(lblPagina);
-        abajo.add(paginas, BorderLayout.WEST);
-        lblMetricas.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        abajo.add(lblMetricas, BorderLayout.SOUTH);
-
-        add(arriba, BorderLayout.NORTH);
-        add(new JScrollPane(tabla), BorderLayout.CENTER);
-        add(abajo, BorderLayout.SOUTH);
-        tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        setSize(1200, 650);
-        setLocationRelativeTo(padre);
-        ejecutar(this::verTodos);
-    }
-
+    @FunctionalInterface
     private interface Accion {
         void ejecutar() throws Exception;
     }
 
-    private void boton(JPanel panel, String texto, Accion accion) {
-        JButton b = new JButton(texto);
-        b.addActionListener(e -> ejecutar(accion));
-        panel.add(b);
-    }
+    private java.awt.Frame padre;
+    private GestorRegistros datos;
+    private Metadata meta;
+    private final ModeloTablaRegistros modelo = new ModeloTablaRegistros();
+    private List<Long> resultados = null;
+    private final List<Long> iniciosDePagina = new ArrayList<>();
+    private int pagina = 0;
+    private long siguiente = -1;
 
-    // La misma red de seguridad de la ventana principal: ningún error tumba la aplicación.
-    private void ejecutar(Accion accion) {
+    public DlgRegistros(java.awt.Frame padre, GestorRegistros datos) {
+        super(padre, true);
+        initComponents();
+        this.padre = padre;
+        this.datos = datos;
+        this.meta = datos.metadata();
+        setTitle("Registros de " + meta.nombre());
+        tabla.setModel(modelo);
+        for (Campo c : meta.campos()) {
+            cmbCampo.addItem(c.nombre() + (datos.indices().tieneIndice(c.id()) ? "  (índice)" : ""));
+        }
+        setLocationRelativeTo(padre);
+        ejecutar(this::verTodos);
+    }
+    /**
+     * Creates new form DlgRegistros
+     */
+    
+    
+    
+    
+     private void ejecutar(Accion accion) {
         try {
             accion.ejecutar();
         } catch (ErrorBD e) {
@@ -124,7 +70,7 @@ public class DlgRegistros extends JDialog {
             JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-
+    
     // ---------- LISTAR (paginado) ----------
 
     private void verTodos() throws Exception {
@@ -135,7 +81,7 @@ public class DlgRegistros extends JDialog {
         lblMetricas.setText(String.format("Todos los registros · activos: %,d", datos.activos()));
         mostrarPagina();
     }
-
+    
     private void mostrarPagina() throws Exception {
         List<String> columnas = new ArrayList<>();
         for (Campo c : meta.campos()) {
@@ -145,7 +91,7 @@ public class DlgRegistros extends JDialog {
             GestorRegistros.Pagina p = datos.pagina(iniciosDePagina.get(pagina), POR_PAGINA);
             siguiente = p.siguiente();
             modelo.mostrar(columnas, p.offsets(), p.valores());
-            lblPagina.setText("  Página " + (pagina + 1) + (siguiente < 0 ? " (última)" : ""));
+            lblPagina.setText("Página " + (pagina + 1) + (siguiente < 0 ? " (última)" : ""));
         } else {
             List<Long> offs = new ArrayList<>();
             List<Object[]> filas = new ArrayList<>();
@@ -156,10 +102,10 @@ public class DlgRegistros extends JDialog {
             }
             modelo.mostrar(columnas, offs, filas);
             int total = Math.max(1, (resultados.size() + POR_PAGINA - 1) / POR_PAGINA);
-            lblPagina.setText("  Página " + (pagina + 1) + " de " + total + " · " + resultados.size() + " resultados");
+            lblPagina.setText("Página " + (pagina + 1) + " de " + total + " · " + resultados.size() + " resultados");
         }
     }
-
+    
     private void anterior() throws Exception {
         if (pagina > 0) {
             pagina--;
@@ -181,11 +127,9 @@ public class DlgRegistros extends JDialog {
             mostrarPagina();
         }
     }
-
+    
     private void refrescar() throws Exception {
-        if (resultados == null) {
-            mostrarPagina();
-        } else {
+        if (resultados != null) {
             resultados.removeIf(off -> {
                 try {
                     datos.leer(off);
@@ -197,18 +141,17 @@ public class DlgRegistros extends JDialog {
             if (pagina * POR_PAGINA >= Math.max(1, resultados.size())) {
                 pagina = Math.max(0, pagina - 1);
             }
-            mostrarPagina();
         }
+        mostrarPagina();
     }
-
     // ---------- INTRODUCIR, MODIFICAR, BORRAR ----------
-
-    private void introducir() {
+    
+     private void introducir() throws Exception {
         DlgRegistro.mostrar(padre, "Introducir registro", meta, null, valores -> {
             long off = datos.insertar(valores);
             lblMetricas.setText("Registro guardado en el offset " + off);
         });
-        ejecutar(this::refrescar);
+        refrescar();
     }
 
     private int filaSeleccionada() throws ErrorBD {
@@ -218,7 +161,7 @@ public class DlgRegistros extends JDialog {
         }
         return fila;
     }
-
+    
     private void modificar() throws Exception {
         int fila = filaSeleccionada();
         long offset = modelo.offsetEn(fila);
@@ -228,12 +171,11 @@ public class DlgRegistros extends JDialog {
                 resultados.set(resultados.indexOf(offset), nuevo);
             }
             lblMetricas.setText(nuevo == offset ? "Modificado en el mismo lugar (offset " + offset + ")"
-                    : "El registro no cabía: se movió del offset " + offset + " al " + nuevo
-                    + " y se actualizaron sus índices");
+                    : "No cabía: se movió del offset " + offset + " al " + nuevo + " y se actualizaron sus índices");
         });
         refrescar();
     }
-
+    
     private void borrar() throws Exception {
         long offset = modelo.offsetEn(filaSeleccionada());
         if (JOptionPane.showConfirmDialog(this, "¿Borrar el registro del offset " + offset + "?",
@@ -243,9 +185,8 @@ public class DlgRegistros extends JDialog {
             refrescar();
         }
     }
-
-    // Borrado masivo: borra todos los registros de la búsqueda actual (por ejemplo, las reservas canceladas).
-    private void borrarResultados() throws Exception {
+     
+     private void borrarResultados() throws Exception {
         if (resultados == null || resultados.isEmpty()) {
             throw new ErrorBD("Primero haga una búsqueda; se borrarán sus resultados");
         }
@@ -272,8 +213,8 @@ public class DlgRegistros extends JDialog {
             JOptionPane.showMessageDialog(this, "Algunos no se borraron:\n" + String.join("\n", rechazos));
         }
     }
-
-    // ---------- BUSCAR Y COMPARAR ----------
+     
+     // ---------- BUSCAR Y COMPARAR ----------
 
     private Campo campoElegido() {
         return meta.campos().get(cmbCampo.getSelectedIndex());
@@ -294,8 +235,7 @@ public class DlgRegistros extends JDialog {
         mostrarPagina();
         lblMetricas.setText((res.conIndice() ? "CON índice  ·  " : "SIN índice (secuencial)  ·  ") + res.metricas());
     }
-
-    // La pantalla de comparación: la misma búsqueda con índice y sin índice, lado a lado.
+    
     private void comparar() throws Exception {
         Campo c = campoElegido();
         if (!datos.indices().tieneIndice(c.id())) {
@@ -321,8 +261,8 @@ public class DlgRegistros extends JDialog {
         pagina = 0;
         mostrarPagina();
     }
-
-    // ---------- CARGAR Y EXPORTAR ----------
+    
+     // ---------- CARGAR Y EXPORTAR ----------
 
     private void cargarCSV() throws Exception {
         JFileChooser elegir = new JFileChooser(new File("datos"));
@@ -338,8 +278,7 @@ public class DlgRegistros extends JDialog {
         JOptionPane.showMessageDialog(this, texto, "Carga de " + elegir.getSelectedFile().getName(), JOptionPane.INFORMATION_MESSAGE);
         verTodos();
     }
-
-    // Exporta el archivo completo o los resultados de la búsqueda actual, en flujo.
+    
     private void exportar() throws Exception {
         String[] formatos = {"JSON", "XML + XSD"};
         int f = JOptionPane.showOptionDialog(this, resultados == null ? "Se exportará el archivo completo."
@@ -373,8 +312,337 @@ public class DlgRegistros extends JDialog {
             java.nio.file.Files.writeString(archivoXsd.toPath(), xsd);
             String error = Exportador.validarXML(destino, xsd);
             mensaje += "\nEsquema: " + archivoXsd.getName()
-                    + "\nValidación del XML contra el XSD: " + (error == null ? "VÁLIDO ✔" : "inválido: " + error);
+                    + "\nValidación del XML contra el XSD: " + (error == null ? "VÁLIDO" : "inválido: " + error);
         }
         JOptionPane.showMessageDialog(this, mensaje);
     }
+
+    
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tabla = new javax.swing.JTable();
+        cmbCampo = new javax.swing.JComboBox<>();
+        jLabel1 = new javax.swing.JLabel();
+        txtDesde = new javax.swing.JTextField();
+        txtHasta = new javax.swing.JTextField();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        chkIndice = new javax.swing.JCheckBox();
+        lblPagina = new javax.swing.JLabel();
+        lblMetricas = new javax.swing.JLabel();
+        jButton1 = new javax.swing.JButton();
+        jButton2 = new javax.swing.JButton();
+        jButton3 = new javax.swing.JButton();
+        jButton4 = new javax.swing.JButton();
+        jButton5 = new javax.swing.JButton();
+        jButton6 = new javax.swing.JButton();
+        jButton7 = new javax.swing.JButton();
+        jButton8 = new javax.swing.JButton();
+        jButton9 = new javax.swing.JButton();
+        jButton10 = new javax.swing.JButton();
+        jButton11 = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+
+        tabla.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
+        tabla.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+        jScrollPane1.setViewportView(tabla);
+
+        jLabel1.setText("Buacar en");
+
+        jLabel2.setText("Desde");
+
+        jLabel3.setText("Hasta");
+
+        chkIndice.setSelected(true);
+        chkIndice.setText("Usar Indice");
+        chkIndice.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                chkIndiceActionPerformed(evt);
+            }
+        });
+
+        jButton1.setText("Introducir");
+        jButton1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton1ActionPerformed(evt);
+            }
+        });
+
+        jButton2.setText("Modifficar");
+        jButton2.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton2ActionPerformed(evt);
+            }
+        });
+
+        jButton3.setText("Borrar");
+        jButton3.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton3ActionPerformed(evt);
+            }
+        });
+
+        jButton4.setText("Borrar todos los resultados");
+        jButton4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton4ActionPerformed(evt);
+            }
+        });
+
+        jButton5.setText("Cargar CSV");
+        jButton5.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton5ActionPerformed(evt);
+            }
+        });
+
+        jButton6.setText("Exportar");
+        jButton6.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton6ActionPerformed(evt);
+            }
+        });
+
+        jButton7.setText("Buscar");
+        jButton7.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton7ActionPerformed(evt);
+            }
+        });
+
+        jButton8.setText("Comparar con o sin indices");
+        jButton8.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton8ActionPerformed(evt);
+            }
+        });
+
+        jButton9.setText("Ver todos");
+        jButton9.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton9ActionPerformed(evt);
+            }
+        });
+
+        jButton10.setText("anterior");
+        jButton10.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton10ActionPerformed(evt);
+            }
+        });
+
+        jButton11.setText("siguiente");
+        jButton11.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton11ActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(113, 113, 113)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jButton1)
+                            .addComponent(jButton5))
+                        .addGap(48, 48, 48)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jButton6)
+                            .addComponent(jButton2)))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(80, 80, 80)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addComponent(jButton10)
+                                .addGap(18, 18, 18)
+                                .addComponent(jButton11)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(lblPagina, javax.swing.GroupLayout.PREFERRED_SIZE, 70, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(157, 157, 157)
+                                .addComponent(lblMetricas, javax.swing.GroupLayout.PREFERRED_SIZE, 84, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(25, 25, 25))
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 602, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(0, 0, Short.MAX_VALUE))
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addGap(11, 11, 11)
+                                .addComponent(jLabel1)
+                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addGroup(jPanel1Layout.createSequentialGroup()
+                                        .addGap(246, 246, 246)
+                                        .addComponent(jButton3)
+                                        .addGap(52, 52, 52)
+                                        .addComponent(jButton4))
+                                    .addGroup(jPanel1Layout.createSequentialGroup()
+                                        .addGap(42, 42, 42)
+                                        .addComponent(cmbCampo, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(65, 65, 65)
+                                        .addComponent(jLabel2)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(txtDesde, javax.swing.GroupLayout.PREFERRED_SIZE, 53, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                        .addComponent(jLabel3)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(txtHasta, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)))))))
+                .addContainerGap(84, Short.MAX_VALUE))
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(136, 136, 136)
+                .addComponent(chkIndice, javax.swing.GroupLayout.PREFERRED_SIZE, 84, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(89, 89, 89)
+                .addComponent(jButton7)
+                .addGap(18, 18, 18)
+                .addComponent(jButton8)
+                .addGap(18, 18, 18)
+                .addComponent(jButton9)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGap(67, 67, 67)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jButton1)
+                            .addComponent(jButton2)
+                            .addComponent(jButton3)
+                            .addComponent(jButton4))
+                        .addGap(40, 40, 40)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jButton5)
+                            .addComponent(jButton6))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 23, Short.MAX_VALUE)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(txtHasta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel3)
+                            .addComponent(txtDesde, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel2)))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel1)
+                            .addComponent(cmbCampo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addGap(29, 29, 29)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(chkIndice)
+                    .addComponent(jButton7)
+                    .addComponent(jButton8)
+                    .addComponent(jButton9))
+                .addGap(26, 26, 26)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 415, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addComponent(lblMetricas, javax.swing.GroupLayout.DEFAULT_SIZE, 15, Short.MAX_VALUE)
+                        .addComponent(lblPagina, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(jButton10)
+                        .addComponent(jButton11)))
+                .addContainerGap())
+        );
+
+        getContentPane().add(jPanel1, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void chkIndiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkIndiceActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_chkIndiceActionPerformed
+
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
+        ejecutar(this::introducir);
+    }//GEN-LAST:event_jButton1ActionPerformed
+
+    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+        ejecutar(this::modificar);
+    }//GEN-LAST:event_jButton2ActionPerformed
+
+    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+        ejecutar(this::borrar);
+    }//GEN-LAST:event_jButton3ActionPerformed
+
+    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
+        ejecutar(this::borrarResultados);
+    }//GEN-LAST:event_jButton4ActionPerformed
+
+    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
+        ejecutar(this::cargarCSV);
+    }//GEN-LAST:event_jButton5ActionPerformed
+
+    private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
+        ejecutar(this::exportar);
+    }//GEN-LAST:event_jButton6ActionPerformed
+
+    private void jButton7ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton7ActionPerformed
+        ejecutar(this::buscar);
+    }//GEN-LAST:event_jButton7ActionPerformed
+
+    private void jButton8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton8ActionPerformed
+        ejecutar(this::comparar);
+    }//GEN-LAST:event_jButton8ActionPerformed
+
+    private void jButton9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton9ActionPerformed
+        ejecutar(this::verTodos);
+    }//GEN-LAST:event_jButton9ActionPerformed
+
+    private void jButton10ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton10ActionPerformed
+        ejecutar(this::anterior);
+    }//GEN-LAST:event_jButton10ActionPerformed
+
+    private void jButton11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton11ActionPerformed
+        ejecutar(this::siguientePagina);
+    }//GEN-LAST:event_jButton11ActionPerformed
+
+    
+    
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JCheckBox chkIndice;
+    private javax.swing.JComboBox<String> cmbCampo;
+    private javax.swing.JButton jButton1;
+    private javax.swing.JButton jButton10;
+    private javax.swing.JButton jButton11;
+    private javax.swing.JButton jButton2;
+    private javax.swing.JButton jButton3;
+    private javax.swing.JButton jButton4;
+    private javax.swing.JButton jButton5;
+    private javax.swing.JButton jButton6;
+    private javax.swing.JButton jButton7;
+    private javax.swing.JButton jButton8;
+    private javax.swing.JButton jButton9;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JLabel lblMetricas;
+    private javax.swing.JLabel lblPagina;
+    private javax.swing.JTable tabla;
+    private javax.swing.JTextField txtDesde;
+    private javax.swing.JTextField txtHasta;
+    // End of variables declaration//GEN-END:variables
 }

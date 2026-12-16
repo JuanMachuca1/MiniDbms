@@ -12,6 +12,8 @@ Lenguaje: Java 21 (NetBeans, proyecto Ant, sin librerías externas).
 
 **Flujo de uso:** Archivo → Nuevo → definir campos (menú Campos) → Guardar → menú **Registros** → Ver, buscar y editar registros (introducir, cargar CSV, buscar, comparar, exportar), Cruzar archivos, Vistas, Compactar, Reconstruir índices, Verificar integridad.
 
+**Datos de prueba:** `java generador/GeneradorDatos.java datos/csv-prueba 10000` crea los CSV de aeropuertos, vuelos, pasajeros y reservas (el último número es la cantidad de reservas). El generador es una herramienta aparte; los CSV se cargan con Registros → Cargar CSV.
+
 Nada del caso de la aerolínea está escrito en el código: los archivos, campos, índices y llaves foráneas se definen desde la interfaz.
 
 ---
