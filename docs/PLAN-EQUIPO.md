@@ -101,8 +101,8 @@ Un registro en memoria es un **`Object[]`** con un valor por campo, en el orden 
 
 ## 4. Calendario
 
-| Día | A — Juan | B — Compañero |
-|---|---|---|
+> **Reajuste del martes 15:** quedan dos días. Lo que no alcance se recorta en el orden de abajo; los **cambios de campos con registros** se limitan a archivos sin registros si no da el tiempo.
+>
 > **Reajuste del miércoles 9:** el lunes 7 se hizo la limpieza del repositorio; el martes 8 no hubo avance. Se recuperan los dos días comprimiendo la Parte 1 y moviendo la integración al **lunes 14**. No queda ningún día de sobra.
 
 | Día | A — Juan | B — Compañero |
@@ -114,9 +114,10 @@ Un registro en memoria es un **`Object[]`** con un valor por campo, en el orden 
 | **Vie 11** | **Clase 5:** crear, abrir y guardar. **Clase 6:** la interfaz en el editor visual. ✅ **Parte 1 lista** | Búsqueda por rango. Índices no únicos (valor + offset) |
 | **Sáb 12** | **Clase 7:** formato del registro. Insertar, leer, recorrer, listar paginado, borrar | Eliminación: hoja, nodo interno, redistribución |
 | **Dom 13** | **Clase 8:** avail list. First, best y worst-fit, división y fusión con boundary tags | Eliminación: fusión y decrecimiento de la raíz. `.midx`. Orden configurable. Comparador por tipo |
-| **Lun 14** | **INTEGRACIÓN, juntos.** Luego: modificar con movimiento | **INTEGRACIÓN, juntos.** Luego: integridad referencial |
-| **Mar 15** | Ventana de registros (introducir, listar, buscar, borrar). Carga CSV | Cruce 1:1 y 1:N. Pantalla de comparación con y sin índice |
-| **Mié 16** | Mañana: compactación, vistas de avail list y mapa, cambios de campos con registros. **Tarde, juntos:** prueba con 10,000 registros, documentación y **ensayo** | Mañana: vista del árbol B, exportación JSON y XML + XSD, verificar integridad. **Tarde, juntos:** ídem |
+| ~~Lun 14~~ | ✅ Registros (insertar, leer, recorrer, borrar). Merge con el árbol B | ✅ Primer árbol B subido (con 2 errores: eliminación con orden impar y rango) |
+| **Mar 15** | ✅ Avail list (3 políticas, división, fusión). **Integración:** índices que se actualizan al insertar y borrar, búsqueda por índice o secuencial. Modificar con movimiento | Corregir los 2 errores (`docs/REVISION-ARBOL-B.md`) y correr `docs/pruebas-arbolb`. Contar nodos visitados. Integridad referencial |
+| **Mié 16** | Ventana de registros (introducir, listar, buscar, borrar). **Carga CSV.** Compactación. Vistas sencillas de avail list y mapa | Cruce 1:1 y 1:N. Pantalla de comparación con y sin índice. Exportación JSON y XML + XSD. Vista del árbol |
+| **Mié 16, noche** | **Juntos:** cargar los 4 archivos con los datos, las demostraciones mínimas del enunciado y **ensayo** de preguntas | **Juntos:** ídem |
 | **Jue 17** | **Entrega y revisión** | **Entrega y revisión** |
 
 ### Si el tiempo no alcanza, se recorta en este orden
