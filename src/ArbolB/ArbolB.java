@@ -163,27 +163,60 @@ public class ArbolB<T extends Comparable<T>> {
     }
 
     private void buscarRangoRecursivo(NodoB<T> nodo, T valorInicial, T valorFinal, List<EntradaIndice<T>> resultados) {
+
         int cantidad = nodo.cantidadLlaves();
+
+        // PROTEGER EL CASO DE UN NODO SIN LLAVES.
+        if (cantidad == 0) {
+            if (!nodo.esHoja() && !nodo.getHijos().isEmpty()) {
+                buscarRangoRecursivo(
+                        nodo.getHijos().get(0),
+                        valorInicial,
+                        valorFinal,
+                        resultados);
+            }
+            return;
+        }
+
         for (int i = 0; i < cantidad; i++) {
             EntradaIndice<T> entrada = nodo.getLlaves().get(i);
-            // Recorrer el hijo izquierdo solo si puede contener
-            // valores dentro del rango solicitado.
+
+            // REVISAR SI EL HIJO IZQUIERDO PUEDE INTERSECTAR EL RANGO.
             if (!nodo.esHoja()) {
-                boolean puedeContener = i == 0 || nodo.getLlaves().get(i - 1).getValor().compareTo(valorFinal) <= 0;
+                boolean puedeContener =
+                        (i == 0
+                        || nodo.getLlaves().get(i - 1)
+                                .getValor().compareTo(valorFinal) <= 0)
+                        && entrada.getValor().compareTo(valorInicial) >= 0;
+
                 if (puedeContener) {
-                    buscarRangoRecursivo(nodo.getHijos().get(i), valorInicial, valorFinal, resultados);
+                    buscarRangoRecursivo(
+                            nodo.getHijos().get(i),
+                            valorInicial,
+                            valorFinal,
+                            resultados);
                 }
             }
-            // Agregar la llave si está dentro del rango.
-            if (entrada.getValor().compareTo(valorInicial) >= 0 && entrada.getValor().compareTo(valorFinal) <= 0) {
+
+            // AGREGAR LA LLAVE SI ESTÁ DENTRO DEL RANGO.
+            if (entrada.getValor().compareTo(valorInicial) >= 0
+                    && entrada.getValor().compareTo(valorFinal) <= 0) {
                 resultados.add(entrada);
             }
         }
-        // Revisar el último hijo, si puede contener valores del rango.
+
+        // REVISAR EL ÚLTIMO HIJO.
         if (!nodo.esHoja()) {
-            boolean puedeContener = nodo.getLlaves().get(cantidad - 1).getValor().compareTo(valorInicial) <= 0;
+            boolean puedeContener =
+                    nodo.getLlaves().get(cantidad - 1)
+                            .getValor().compareTo(valorFinal) <= 0;
+
             if (puedeContener) {
-                buscarRangoRecursivo(nodo.getHijos().get(cantidad), valorInicial, valorFinal, resultados);
+                buscarRangoRecursivo(
+                        nodo.getHijos().get(cantidad),
+                        valorInicial,
+                        valorFinal,
+                        resultados);
             }
         }
     }
@@ -250,48 +283,64 @@ public class ArbolB<T extends Comparable<T>> {
     // ELIMINACION RECURSIVA
     // Busca la entrada y determina cuál de los casos de eliminación
     // corresponde aplicar según la posición de la llave.
-    private boolean eliminarRecursivo(
-            NodoB<T> nodo,
-            EntradaIndice<T> entrada) {
+    private boolean eliminarRecursivo(NodoB<T> nodo, EntradaIndice<T> entrada) {
         int posicion = 0;
-        // Buscar la posición donde debería encontrarse la entrada.
-        while (posicion < nodo.cantidadLlaves() && nodo.getLlaves().get(posicion).compareTo(entrada) < 0) {
+
+        while (posicion < nodo.cantidadLlaves()
+                && nodo.getLlaves().get(posicion).compareTo(entrada) < 0) {
             posicion++;
         }
-        // CASO 1: LA LLAVE SE ENCUENTRA EN EL NODO ACTUAL.
-        if (posicion < nodo.cantidadLlaves() && nodo.getLlaves().get(posicion).compareTo(entrada) == 0) {
-            if (nodo.esHoja()) {
-                // Si es una hoja, simplemente eliminamos la entrada.
+
+        boolean estaAqui = posicion < nodo.cantidadLlaves()
+                && nodo.getLlaves().get(posicion).compareTo(entrada) == 0;
+
+        // CASO 1: EL NODO ES UNA HOJA.
+        if (nodo.esHoja()) {
+            if (estaAqui) {
                 nodo.getLlaves().remove(posicion);
-            } else {
-                eliminarDeNodoInterno(nodo, posicion);
             }
+            return estaAqui;
+        }
+
+        // CASO 2: LA LLAVE ESTÁ EN UN NODO INTERNO.
+        if (estaAqui) {
+            EntradaIndice<T> predecesor =
+                    obtenerPredecesor(nodo.getHijos().get(posicion));
+
+            nodo.getLlaves().set(posicion, predecesor);
+
+            eliminarRecursivo(nodo.getHijos().get(posicion), predecesor);
+
+            repararHijo(nodo, posicion);
+
             return true;
         }
-        // Si llegamos a una hoja y no encontramos la llave,
-        // significa que la entrada no existe.
-        if (nodo.esHoja()) {
-            return false;
+
+        // CASO 3: LA LLAVE DEBE BUSCARSE EN UNO DE LOS HIJOS.
+        boolean eliminado = eliminarRecursivo(nodo.getHijos().get(posicion), entrada);
+
+        if (eliminado) {
+            repararHijo(nodo, posicion);
         }
-        // Determinar si el hijo al que debemos descender tiene
-        // exactamente el mínimo de llaves permitido.
-        boolean hijoTieneMinimo = nodo.getHijos().get(posicion).cantidadLlaves() == obtenerMinimoLlaves();
-        if (hijoTieneMinimo) {
-            // Intentar redistribuir o fusionar antes de descender.
-            asegurarEspacioEnHijo(nodo, posicion);
-            // Si el último hijo se fusionó con su hermano izquierdo,
-            // debemos actualizar la posición del hijo.
-            if (posicion > nodo.cantidadLlaves()) {
-                posicion--;
-            }
+
+        return eliminado;
+    }
+
+    
+    private void repararHijo(NodoB<T> padre, int posicion) {
+        if (padre.getHijos().get(posicion).cantidadLlaves()
+                >= obtenerMinimoLlaves()) {
+            return;
         }
-        return eliminarRecursivo(nodo.getHijos().get(posicion), entrada);
+
+        asegurarEspacioEnHijo(padre, posicion);
     }
 
     // ELIMINAR UNA LLAVE QUE SE ENCUENTRA EN UN NODO INTERNO
     // Se utiliza el predecesor si el hijo izquierdo tiene suficientes
     // llaves; de lo contrario, se utiliza el sucesor si es posible.
     // Si ninguno puede prestar, se fusionan los dos hijos.
+    /*
     private void eliminarDeNodoInterno(NodoB<T> nodo, int posicion) {
         EntradaIndice<T> entradaEliminar = nodo.getLlaves().get(posicion);
         NodoB<T> hijoIzquierdo = nodo.getHijos().get(posicion);
@@ -318,6 +367,7 @@ public class ArbolB<T extends Comparable<T>> {
             eliminarRecursivo(hijoFusionado, entradaEliminar);
         }
     }
+*/
     
     // OBTENER EL PREDECESOR DE UNA LLAVE
     // El predecesor es la llave de mayor valor que se encuentra
