@@ -10,6 +10,7 @@ import minidbms.almacenamiento.ArchivoBinario;
 import minidbms.almacenamiento.Encabezado;
 import minidbms.comun.ErrorBD;
 import minidbms.metadata.Metadata;
+import minidbms.availlist.AvailList;
 
 public class AlmacenRegistros {
 
@@ -32,6 +33,7 @@ public class AlmacenRegistros {
     private final Encabezado enc;
     private final Metadata meta;
     private final GuardarEncabezado guardarEncabezado;
+    private final AvailList avail;
 
     public AlmacenRegistros(ArchivoBinario binario, Encabezado enc, Metadata meta,
             GuardarEncabezado guardarEncabezado) {
@@ -39,15 +41,39 @@ public class AlmacenRegistros {
         this.enc = enc;
         this.meta = meta;
         this.guardarEncabezado = guardarEncabezado;
+        this.avail = new AvailList(binario, enc);
+    }
+
+    public AvailList avail() {
+        return avail;
     }
         // ---------- INSERTAR ----------
 
-    public long insertar(Object[] valores) throws IOException {
+        public long insertar(Object[] valores) throws IOException, ErrorBD {
         byte[] datos = RegistroCodec.aBytes(meta.campos(), valores);
-        int tamTotal = Math.max(Encabezado.HUECO_MINIMO_FISICO, CABECERA + datos.length + COLA);
-        long offset = enc.finDatos;
+        int necesario = Math.max(Encabezado.HUECO_MINIMO_FISICO, CABECERA + datos.length + COLA);
+        long offset;
+        int tamTotal;
+        long hueco = avail.buscarHueco(necesario);
+        if (hueco == -1) {
+            offset = enc.finDatos;
+            tamTotal = necesario;
+            enc.finDatos += tamTotal;
+        } else {
+            int tamHueco = avail.tamano(hueco);
+            int sobrante = tamHueco - necesario;
+            if (sobrante >= enc.tamMinHueco) {
+                avail.achicar(hueco, sobrante);
+                offset = hueco + sobrante;
+                tamTotal = necesario;
+            } else {
+                avail.sacar(hueco);
+                offset = hueco;
+                tamTotal = tamHueco;
+            }
+        }
         escribirRegistro(offset, tamTotal, datos);
-        enc.finDatos += tamTotal;
+        enc.bytesRelleno += tamTotal - (CABECERA + datos.length + COLA);
         enc.registrosActivos++;
         guardarEncabezado.guardar();
         return offset;
@@ -107,17 +133,18 @@ public class AlmacenRegistros {
 
     // ---------- BORRAR ----------
 
-    public void borrar(long offset) throws IOException, ErrorBD {
+       public void borrar(long offset) throws IOException, ErrorBD {
         ByteBuffer cab = leerCabecera(offset);
         int tamTotal = cab.getInt();
         byte estado = cab.get();
+        int tamDatos = cab.getInt();
         if (estado != ACTIVO) {
             throw new ErrorBD("El registro del offset " + offset + " ya estaba borrado");
         }
-        binario.escribir(offset + 4, new byte[]{BORRADO});
+        enc.bytesRelleno -= tamTotal - (CABECERA + tamDatos + COLA);
+        avail.liberar(offset, tamTotal);
         enc.registrosActivos--;
         enc.registrosEliminados++;
-        enc.bytesLibres += tamTotal;
         guardarEncabezado.guardar();
     }
 }
