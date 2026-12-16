@@ -17,6 +17,7 @@ import minidbms.metadata.Campo;
 import minidbms.metadata.Metadata;
 import minidbms.metadata.MetadataCodec;
 import minidbms.metadata.Validador;
+import minidbms.indices.GestorIndices;
 import minidbms.registros.AlmacenRegistros;
 
 public class ArchivoBD implements AutoCloseable {
@@ -124,9 +125,93 @@ public class ArchivoBD implements AutoCloseable {
                 || !Arrays.equals(MetadataCodec.aBytes(metadata), metadataGuardada);
     }
 
+    // Al cerrar: se guardan los índices en sus .midx y se apaga la bandera de "índices sin guardar".
+    // Si el programa se cae antes de llegar aquí, la bandera queda encendida y al abrir se reconstruyen.
     @Override
     public void close() throws IOException {
-        binario.close();
+        try {
+            if (datos != null) {
+                datos.cerrar();
+                if ((encabezado.banderas & SUCIO) != 0) {
+                    encabezado.banderas &= ~SUCIO;
+                    guardarEncabezado();
+                }
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("No se pudieron guardar los índices: " + e.getMessage());
+        } finally {
+            binario.close();
+        }
+    }
+
+    public String nombre() {
+        String n = ruta.getName();
+        return n.endsWith(EXTENSION) ? n.substring(0, n.length() - EXTENSION.length()) : n;
+    }
+
+    // ---------- REGISTROS CON SUS ÍNDICES ----------
+
+    public static final int SUCIO = 1;      // bit 0 de las banderas: hay cambios en los datos sin índices guardados
+    private GestorRegistros datos;
+
+    // La puerta a los registros con todo: validaciones, llaves foráneas e índices.
+    public GestorRegistros datos() throws Exception {
+        if (datos == null) {
+            if (metadata.llavePrimaria() == null) {
+                throw new ErrorBD("Defina la llave primaria antes de trabajar con registros");
+            }
+            AlmacenRegistros almacen = registros();
+            GestorIndices indices = new GestorIndices(ruta.getAbsoluteFile().getParentFile(), metadata, almacen);
+            indices.abrir((encabezado.banderas & SUCIO) == 0);
+            datos = new GestorRegistros(this, almacen, indices);
+        }
+        return datos;
+    }
+
+    // Antes del primer cambio en los datos: se enciende la bandera y se guarda el encabezado.
+    void marcarSucio() throws IOException {
+        if ((encabezado.banderas & SUCIO) == 0) {
+            encabezado.banderas |= SUCIO;
+            guardarEncabezado();
+        }
+    }
+
+    // ---------- COMPACTACIÓN ----------
+
+    // Reescribe el archivo sin huecos, registro por registro, hacia un archivo temporal que reemplaza
+    // al original SOLO si todo salió bien. Devuelve el archivo reabierto (con los índices reconstruidos).
+    public static ArchivoBD compactar(ArchivoBD a) throws Exception {
+        File temporal = new File(a.ruta.getPath() + ".tmp");
+        temporal.delete();
+        ArchivoBinario t = ArchivoBinario.crear(temporal);
+        try {
+            Encabezado e = Encabezado.desdeBytes(a.encabezado.aBytes());
+            e.cabezaAvail = -1;
+            e.cantidadHuecos = 0;
+            e.bytesLibres = 0;
+            e.bytesRelleno = 0;
+            e.registrosActivos = 0;
+            e.registrosEliminados = 0;
+            e.finDatos = e.inicioDatos;
+            e.banderas |= SUCIO;                    // al abrir, que se reconstruyan los índices
+            t.escribir(0, new byte[(int) e.inicioDatos]);
+            t.escribir(Encabezado.TAMANO, MetadataCodec.aBytes(a.metadata));
+            AlmacenRegistros nuevo = new AlmacenRegistros(t, e, a.metadata, () -> t.escribir(0, e.aBytes()));
+            a.registros().recorrer((offset, valores) -> nuevo.insertar(valores));
+            t.escribir(0, e.aBytes());
+        } catch (Exception error) {
+            t.close();
+            temporal.delete();
+            throw error;
+        }
+        t.close();
+        File ruta = a.ruta;
+        a.close();
+        java.nio.file.Files.move(temporal.toPath(), ruta.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return abrir(ruta);
     }
     
         // ---------- REGISTROS ----------

@@ -205,3 +205,68 @@ Desde `inicioDatos`, se lee la cabecera de cada registro, se procesa si está ac
 
 **¿Por qué el encabezado se guarda después de cada inserción o borrado?**
 Porque los registros se escriben al disco en el momento; si el encabezado no se actualizara (fin de datos, contadores), al reabrir no se sabría dónde terminan los datos.
+
+---
+
+## Clase 8 — La avail list
+
+**¿Qué es la avail list?**
+La lista de los huecos que dejan los registros borrados, guardada dentro del propio archivo, para reutilizarlos al insertar. El encabezado guarda la cabeza (−1 = vacía).
+
+**¿Cómo es un hueco?**
+`tamTotal (4) · '*' (1) · anterior (8) · siguiente (8) · basura · tamTotal (4)`: mínimo 25 bytes. Por eso un registro mide como mínimo 25.
+
+**First-fit, best-fit y worst-fit?**
+El primero de la lista donde cabe; el más pequeño donde cabe; el más grande. Ninguna gana siempre. En nuestra prueba de 4,000 operaciones, best-fit dejó 8 huecos y worst-fit 220.
+
+**¿Qué es dividir un hueco?**
+Si sobran al menos "tamaño mínimo de hueco" bytes, el hueco se achica y el registro va en su parte final. Así el hueco no se mueve ni cambian sus enlaces. Si sobra menos, se usa entero y el sobrante queda como relleno (fragmentación interna).
+
+**¿Fragmentación interna y externa?**
+Interna: espacio desperdiciado dentro de un registro (el relleno). Externa: huecos tan pequeños entre registros que nadie usa.
+
+**¿Cómo se fusionan los huecos?**
+Al borrar, el boundary tag (los 4 bytes antes del offset) dice cuánto mide el vecino izquierdo; `offset + tamTotal` es el derecho. Si alguno es hueco, se saca de la lista y se une. Nunca quedan dos huecos pegados.
+
+**¿Para qué la lista doblemente enlazada?**
+Para sacar a un vecino de en medio sin recorrer la lista: `anterior.siguiente = siguiente` y `siguiente.anterior = anterior`.
+
+**¿Por qué al agregar un hueco se guarda primero la cabeza vieja?**
+Si se cambiara primero la cabeza, el hueco se apuntaría a sí mismo: ciclo.
+
+**¿Cómo se detecta un ciclo?**
+Si al recorrer la lista se dan más pasos que huecos existentes (`cantidadHuecos`), la lista está dañada.
+
+**¿Qué es la compactación?**
+Reescribir el archivo sin huecos, registro por registro, hacia un archivo temporal que reemplaza al original solo si todo salió bien. Cambian todos los offsets, así que se reconstruyen los índices.
+
+---
+
+## Integración con el árbol B
+
+**¿Cómo se conectan los registros con el árbol B?**
+`GestorIndices` tiene un árbol por cada índice definido. En cada insertar se agrega (valor, offset); en cada borrar se quita; al modificar, si cambió el valor o el offset, se elimina la entrada vieja y se inserta la nueva.
+
+**¿Qué guarda cada llave del árbol?**
+El valor del campo y el offset del registro. En un índice no único la llave es (valor, offset), así cada entrada es única y buscar un valor es un rango.
+
+**¿Los índices están en memoria o en disco?**
+Completos en memoria mientras el archivo está abierto (lo permite el enunciado). Se guardan en su `.midx` al cerrar. Los registros nunca se cargan completos.
+
+**¿Qué pasa si el programa se cae antes de guardar los índices?**
+Antes del primer cambio en los datos se enciende un bit en las banderas del encabezado. Al cerrar bien, se guardan los `.midx` y se apaga. Si al abrir sigue encendido, los índices se reconstruyen recorriendo el archivo de datos.
+
+**¿Cómo se cambia el orden de un índice?**
+Se cambia el orden en el menú Campos → Definir índice y se guarda: el índice se reconstruye solo con el orden nuevo.
+
+**¿Cómo funciona la búsqueda sin índice?**
+Recorrido secuencial: se lee registro por registro desde el inicio de los datos, saltando con `tamTotal`. Lee los 10,000 registros para encontrar 11; con índice lee solo esos 11.
+
+**¿Cómo se valida una llave foránea al insertar?**
+El valor se busca en el índice primario del archivo referido (abierto de la misma carpeta). Si no está, se rechaza. Al borrar, se revisan los archivos que apuntan a este: si alguno usa el valor, se rechaza.
+
+**¿Cómo funciona el cruce?**
+Se recorre el primer archivo y cada valor del campo común se busca en el índice del segundo. 10,000 reservas × vuelos: 20,000 registros leídos, no 10 millones.
+
+**¿Qué pasa cuando un registro modificado no cabe en su espacio?**
+Se mueve: se inserta en un hueco o al final, su espacio viejo se libera a la avail list, y TODOS sus índices pasan al offset nuevo, aunque solo haya cambiado un campo sin índice.

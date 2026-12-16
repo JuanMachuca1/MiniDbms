@@ -33,6 +33,9 @@ public final class Valores {
         }
     } 
   private static Double convertirDecimal(String t) throws ErrorBD {
+        if (t.indexOf(',') >= 0 && t.indexOf('.') < 0) {
+            t = t.replace(',', '.');        // acepta 2500,50 además de 2500.50
+        }
         double d = new BigDecimal(t).doubleValue();
         if (!Double.isFinite(d)) {
             throw new ErrorBD("El número es demasiado grande: " + t);
@@ -40,8 +43,15 @@ public final class Valores {
         return d;
     }
 
+    // Acepta AAAA-MM-DD (el formato principal), AAAA/MM/DD y DD/MM/AAAA.
+    // Si trae hora ("2026-12-15 14:30" o "2026-12-15T14:30"), se queda con la fecha.
     private static LocalDate convertirFecha(String t) throws ErrorBD {
-        LocalDate fecha = LocalDate.parse(t);
+        String soloFecha = t.split("[ T]")[0];
+        String patron = soloFecha.contains("/")
+                ? (soloFecha.indexOf('/') == 4 ? "uuuu/M/d" : "d/M/uuuu")
+                : "uuuu-M-d";
+        LocalDate fecha = LocalDate.parse(soloFecha, java.time.format.DateTimeFormatter.ofPattern(patron)
+                .withResolverStyle(java.time.format.ResolverStyle.STRICT));
         if (fecha.getYear() < 1 || fecha.getYear() > 9999) {
             throw new ErrorBD("El año debe estar entre 0001 y 9999");
         }

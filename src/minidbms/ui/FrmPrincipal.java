@@ -33,6 +33,7 @@ public class FrmPrincipal extends javax.swing.JFrame {
         
     public FrmPrincipal() {
         initComponents();
+        crearMenuRegistros();
         tabla.setModel(modelo);
         setLocationRelativeTo(null);
         refrescar();
@@ -397,16 +398,30 @@ public class FrmPrincipal extends javax.swing.JFrame {
 
     private void agregarCampo() throws Exception {
         exigirArchivo();
+        exigirSinRegistros("agregar campos");
         DlgCampo.mostrar(this, "Agregar campo", null, archivo.metadata()::agregarCampo);
     }
 
     private void modificarCampo() throws Exception {
         Campo c = campoSeleccionado();
+        if (archivo.encabezado().registrosActivos > 0) {
+            // Con registros, solo se permite renombrar: renombrar solo cambia la metadata.
+            DlgCampo.mostrar(this, "Renombrar " + c.nombre(), c, nuevo -> {
+                if (nuevo.tipo() != c.tipo() || nuevo.longMax() != c.longMax()
+                        || nuevo.obligatorio() != c.obligatorio() || nuevo.llavePrimaria() != c.llavePrimaria()
+                        || !java.util.Objects.equals(nuevo.valorPorDefecto(), c.valorPorDefecto())) {
+                    throw new ErrorBD("El archivo tiene registros: solo se puede cambiar el nombre del campo");
+                }
+                archivo.metadata().modificarCampo(nuevo);
+            });
+            return;
+        }
         DlgCampo.mostrar(this, "Modificar " + c.nombre(), c, archivo.metadata()::modificarCampo);
     }
 
     private void borrarCampo() throws Exception {
         Campo c = campoSeleccionado();
+        exigirSinRegistros("borrar campos");
         int r = JOptionPane.showConfirmDialog(this, "¿Borrar el campo " + c.nombre() + "?",
                 "Borrar campo", JOptionPane.YES_NO_OPTION);
         if (r == JOptionPane.YES_OPTION) {
@@ -453,6 +468,95 @@ public class FrmPrincipal extends javax.swing.JFrame {
     private void quitarForanea() throws Exception {
         archivo.metadata().quitarForanea(campoSeleccionado().id());
     }
+    private void exigirSinRegistros(String que) throws ErrorBD {
+        if (archivo.encabezado().registrosActivos > 0) {
+            throw new ErrorBD("El archivo tiene " + archivo.encabezado().registrosActivos
+                    + " registros: no se puede " + que + ". Solo se permite renombrar campos y definir índices.");
+        }
+    }
+
+    // ---------- MENU REGISTROS (se arma con código, debajo de los menús del diseñador) ----------
+
+    private void crearMenuRegistros() {
+        javax.swing.JMenu menu = new javax.swing.JMenu("Registros");
+        opcion(menu, "Ver, buscar y editar registros...", this::verRegistros);
+        opcion(menu, "Cruzar archivos...", this::cruzar);
+        opcion(menu, "Vistas: avail list, mapa y árbol B...", this::vistas);
+        menu.addSeparator();
+        opcion(menu, "Política de la avail list y hueco mínimo...", this::politica);
+        opcion(menu, "Compactar archivo", this::compactar);
+        opcion(menu, "Reconstruir índices", this::reconstruir);
+        opcion(menu, "Verificar integridad", this::verificar);
+        jMenuBar1.add(menu);
+    }
+
+    private void opcion(javax.swing.JMenu menu, String texto, Accion accion) {
+        javax.swing.JMenuItem item = new javax.swing.JMenuItem(texto);
+        item.addActionListener(e -> ejecutar(accion));
+        menu.add(item);
+    }
+
+    private void verRegistros() throws Exception {
+        exigirArchivo();
+        new DlgRegistros(this, archivo.datos()).setVisible(true);
+    }
+
+    private void cruzar() throws Exception {
+        exigirArchivo();
+        new DlgCruce(this, archivo).setVisible(true);
+    }
+
+    private void vistas() throws Exception {
+        exigirArchivo();
+        new DlgVistas(this, archivo).setVisible(true);
+    }
+
+    private void politica() throws Exception {
+        exigirArchivo();
+        javax.swing.JComboBox<minidbms.comun.Politica> cmb = new javax.swing.JComboBox<>(minidbms.comun.Politica.values());
+        cmb.setSelectedItem(archivo.encabezado().politica);
+        javax.swing.JSpinner minimo = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(
+                archivo.encabezado().tamMinHueco, 25, 100000, 1));
+        Object[] panel = {"Política de la avail list:", cmb, "Tamaño mínimo de hueco (bytes):", minimo};
+        if (JOptionPane.showConfirmDialog(this, panel, "Avail list", JOptionPane.OK_CANCEL_OPTION)
+                == JOptionPane.OK_OPTION) {
+            archivo.encabezado().politica = (minidbms.comun.Politica) cmb.getSelectedItem();
+            archivo.encabezado().tamMinHueco = (Integer) minimo.getValue();
+            archivo.guardar();
+        }
+    }
+
+    private void compactar() throws Exception {
+        exigirArchivo();
+        if (archivo.hayCambios()) {
+            throw new ErrorBD("Guarde los cambios antes de compactar");
+        }
+        minidbms.almacenamiento.Encabezado e = archivo.encabezado();
+        String antes = String.format("Tamaño %,d bytes · %,d huecos · %,d bytes libres · %,d de relleno",
+                archivo.ruta().length(), e.cantidadHuecos, e.bytesLibres, e.bytesRelleno);
+        archivo = ArchivoBD.compactar(archivo);
+        archivo.datos();
+        e = archivo.encabezado();
+        String despues = String.format("Tamaño %,d bytes · %,d huecos · %,d bytes libres · %,d de relleno",
+                archivo.ruta().length(), e.cantidadHuecos, e.bytesLibres, e.bytesRelleno);
+        JOptionPane.showMessageDialog(this, "ANTES:   " + antes + "\nDESPUÉS: " + despues
+                + "\n\nLos índices se reconstruyeron.", "Compactación", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void reconstruir() throws Exception {
+        exigirArchivo();
+        long inicio = System.nanoTime();
+        archivo.datos().reconstruirIndices();
+        JOptionPane.showMessageDialog(this, String.format("Índices reconstruidos desde el archivo de datos en %.2f s",
+                (System.nanoTime() - inicio) / 1e9));
+    }
+
+    private void verificar() throws Exception {
+        exigirArchivo();
+        JOptionPane.showMessageDialog(this, archivo.datos().indices().verificar(), "Verificar integridad",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
         private void exigirArchivo() throws ErrorBD {
         if (archivo == null) {
             throw new ErrorBD("Primero cree o abra un archivo");

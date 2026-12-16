@@ -1,5 +1,7 @@
 # Revisión del árbol B (commit "Corregir error con el primer Push")
 
+> ✅ **Resuelto** en el commit "Segundo Intento de Push": las dos pruebas de `docs/pruebas-arbolb` pasan completas (órdenes 3, 4, 5, 6 y 8).
+
 **Estado:** compila ✅. La inserción, la búsqueda exacta, la persistencia en `.midx` y `actualizarOffset` funcionan. Hay **dos errores** que hacen fallar la eliminación y la búsqueda por rango. Los dos se corrigen en `ArbolB.java`.
 
 Se probó con 6,000 inserciones, búsquedas por rango, guardar y cargar, y eliminación de todas las llaves en orden aleatorio, con órdenes 3, 4, 5, 6 y 8, revisando `verificarIntegridad()` en el camino.

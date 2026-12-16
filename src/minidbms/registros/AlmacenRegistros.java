@@ -119,16 +119,85 @@ public class AlmacenRegistros {
         // ---------- RECORRER ----------
 
     public void recorrer(Visitante visitante) throws Exception {
-        long offset = enc.inicioDatos;
+        recorrerDesde(enc.inicioDatos, Integer.MAX_VALUE, null, visitante);
+    }
+
+    // Recorre desde un offset hasta visitar "maximo" registros activos (para paginar).
+    // Devuelve el offset donde seguiría la siguiente página, o -1 si se llegó al final.
+    // Si recibe métricas, cuenta cada registro leído del disco.
+    public long recorrerDesde(long desde, int maximo, minidbms.comun.Metricas m,
+            Visitante visitante) throws Exception {
+        long offset = desde;
+        int visitados = 0;
         while (offset < enc.finDatos) {
+            if (visitados == maximo) {
+                return offset;
+            }
             ByteBuffer cab = leerCabecera(offset);
             int tamTotal = cab.getInt();
             byte estado = cab.get();
             if (estado == ACTIVO) {
+                if (m != null) {
+                    m.registrosLeidos++;
+                }
                 visitante.visitar(offset, leer(offset));
+                visitados++;
             }
             offset += tamTotal;
         }
+        return -1;
+    }
+
+    // El archivo como una franja: cada bloque {offset, tamaño, 1 si es registro activo / 0 si es hueco}.
+    // Para la vista "mapa del archivo". Si hay demasiados, se queda con los primeros "maximo".
+    public java.util.List<long[]> mapa(int maximo) throws IOException, ErrorBD {
+        java.util.List<long[]> bloques = new java.util.ArrayList<>();
+        long offset = enc.inicioDatos;
+        while (offset < enc.finDatos && bloques.size() < maximo) {
+            ByteBuffer cab = leerCabecera(offset);
+            int tamTotal = cab.getInt();
+            byte estado = cab.get();
+            bloques.add(new long[]{offset, tamTotal, estado == ACTIVO ? 1 : 0});
+            offset += tamTotal;
+        }
+        return bloques;
+    }
+
+    // ---------- MODIFICAR ----------
+
+    // Si el contenido nuevo cabe en el espacio actual, se escribe en el mismo lugar; el sobrante
+    // pasa a la avail list si supera el tamaño mínimo de hueco (si no, queda como relleno).
+    // Si no cabe, el registro se MUEVE: se inserta en un hueco o al final y su espacio viejo se libera.
+    // Devuelve el offset final del registro (el mismo o uno nuevo).
+    public long modificar(long offset, Object[] valores) throws IOException, ErrorBD {
+        ByteBuffer cab = leerCabecera(offset);
+        int tamTotal = cab.getInt();
+        byte estado = cab.get();
+        int tamDatosViejo = cab.getInt();
+        if (estado != ACTIVO) {
+            throw new ErrorBD("No hay un registro activo en el offset " + offset);
+        }
+        byte[] datos = RegistroCodec.aBytes(meta.campos(), valores);
+        int necesario = Math.max(Encabezado.HUECO_MINIMO_FISICO, CABECERA + datos.length + COLA);
+        if (necesario <= tamTotal) {
+            enc.bytesRelleno -= tamTotal - (CABECERA + tamDatosViejo + COLA);
+            int sobrante = tamTotal - necesario;
+            if (sobrante >= enc.tamMinHueco) {
+                escribirRegistro(offset, necesario, datos);
+                enc.bytesRelleno += necesario - (CABECERA + datos.length + COLA);
+                avail.liberar(offset + necesario, sobrante);
+            } else {
+                escribirRegistro(offset, tamTotal, datos);
+                enc.bytesRelleno += tamTotal - (CABECERA + datos.length + COLA);
+            }
+            guardarEncabezado.guardar();
+            return offset;
+        }
+        long nuevo = insertar(valores);
+        borrar(offset);
+        enc.registrosEliminados--;       // fue un movimiento, no un borrado
+        guardarEncabezado.guardar();
+        return nuevo;
     }
 
     // ---------- BORRAR ----------
